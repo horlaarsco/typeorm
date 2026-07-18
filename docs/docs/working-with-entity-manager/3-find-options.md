@@ -21,6 +21,12 @@ will execute following query:
 SELECT "firstName", "lastName" FROM "user"
 ```
 
+For count operations, `select` changes the count to the number of distinct
+selected values, or distinct tuples when multiple columns are selected. Selected
+relation columns are included when those relations are loaded with the `"join"`
+strategy. Without `select`, count operations continue to count distinct entities
+by their primary columns.
+
 - `relations` - relations needs to be loaded with the main entity. Sub-relations can also be loaded (shorthand for `join` and `leftJoinAndSelect`)
 
 ```typescript

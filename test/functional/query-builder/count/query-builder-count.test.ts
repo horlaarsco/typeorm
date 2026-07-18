@@ -51,6 +51,75 @@ describe("query builder > count", () => {
             }),
         ))
 
+    it("counting with find option selects should count distinct values and tuples", () =>
+        Promise.all(
+            dataSources.map(async (dataSource) => {
+                const repo = dataSource.getRepository(Test)
+                await repo.save({
+                    varcharField: "first",
+                    uuidField: "123e4567-e89b-12d3-a456-426614174000",
+                    intField: 4,
+                })
+                await repo.save({
+                    varcharField: "first",
+                    uuidField: "123e4567-e89b-12d3-a456-426614174001",
+                    intField: 4,
+                })
+                await repo.save({
+                    varcharField: "second",
+                    uuidField: "123e4567-e89b-12d3-a456-426614174002",
+                    intField: 4,
+                })
+
+                const valueCount = await repo
+                    .createQueryBuilder("test")
+                    .setFindOptions({ select: { intField: true } })
+                    .getCount()
+                const tupleCount = await repo
+                    .createQueryBuilder("test")
+                    .setFindOptions({
+                        select: { varcharField: true, intField: true },
+                    })
+                    .getCount()
+                const nativeTypeTupleCount = await repo
+                    .createQueryBuilder("test")
+                    .setFindOptions({
+                        select: { uuidField: true, intField: true },
+                    })
+                    .getCount()
+
+                expect(valueCount).to.equal(1, dataSource.options.type)
+                expect(tupleCount).to.equal(2, dataSource.options.type)
+                expect(nativeTypeTupleCount).to.equal(
+                    3,
+                    dataSource.options.type,
+                )
+            }),
+        ))
+
+    it("counting without find option selects should keep primary-column semantics", () =>
+        Promise.all(
+            dataSources.map(async (dataSource) => {
+                const repo = dataSource.getRepository(Test)
+                await repo.save({
+                    varcharField: "first",
+                    uuidField: "123e4567-e89b-12d3-a456-426614174000",
+                    intField: 4,
+                })
+                await repo.save({
+                    varcharField: "second",
+                    uuidField: "123e4567-e89b-12d3-a456-426614174001",
+                    intField: 4,
+                })
+
+                const count = await repo
+                    .createQueryBuilder("test")
+                    .select("test.intField")
+                    .getCount()
+                expect(count).to.equal(2, dataSource.options.type)
+            }),
+        ))
+
     it("Count query should handle ambiguous values", () =>
         Promise.all(
             dataSources.map(async (dataSource) => {

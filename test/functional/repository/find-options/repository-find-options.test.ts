@@ -180,6 +180,96 @@ describe("repository > find options", () => {
             }),
         ))
 
+    it("should count distinct selected columns and joined relation columns", () =>
+        Promise.all(
+            dataSources.map(async (dataSource) => {
+                const categories = await dataSource
+                    .getRepository(Category)
+                    .save([{ name: "first" }, { name: "second" }])
+                const repository = dataSource.getRepository(Photo)
+                await repository.save([
+                    {
+                        name: "first",
+                        description: "description",
+                        filename: "first.jpg",
+                        views: 1,
+                        isPublished: true,
+                        categories: [categories[0]],
+                    },
+                    {
+                        name: "second",
+                        description: "description",
+                        filename: "second.jpg",
+                        views: 1,
+                        isPublished: true,
+                        categories: [categories[0]],
+                    },
+                    {
+                        name: "third",
+                        description: "description",
+                        filename: "third.jpg",
+                        views: 2,
+                        isPublished: true,
+                        categories: [categories[1]],
+                    },
+                ])
+
+                const valueCount = await repository.count({
+                    select: { views: true },
+                })
+                const [, findAndCount] = await repository.findAndCount({
+                    select: { views: true },
+                })
+                const tupleCount = await repository.count({
+                    select: { views: true, isPublished: true },
+                })
+                const relationCount = await repository.count({
+                    select: { categories: { name: true } },
+                    relations: { categories: true },
+                })
+
+                expect(valueCount).to.equal(2, dataSource.options.type)
+                expect(findAndCount).to.equal(2, dataSource.options.type)
+                expect(tupleCount).to.equal(2, dataSource.options.type)
+                expect(relationCount).to.equal(2, dataSource.options.type)
+            }),
+        ))
+
+    it("should not load relations in separate queries while counting", () =>
+        Promise.all(
+            dataSources.map(async (dataSource) => {
+                const category = await dataSource
+                    .getRepository(Category)
+                    .save({ name: "category" })
+                await dataSource.getRepository(Photo).save({
+                    name: "photo",
+                    description: "description",
+                    filename: "photo.jpg",
+                    views: 1,
+                    isPublished: true,
+                    categories: [category],
+                })
+                const queryRunner = dataSource.createQueryRunner()
+                const querySpy = sinon.spy(queryRunner, "query")
+                const repository = dataSource
+                    .createEntityManager(queryRunner)
+                    .getRepository(Photo)
+
+                const count = await repository.count({
+                    select: { categories: { name: true } },
+                    relations: { categories: true },
+                    relationLoadStrategy: "query",
+                })
+
+                expect(count).to.equal(1, dataSource.options.type)
+                expect(querySpy.calledOnce).to.equal(
+                    true,
+                    dataSource.options.type,
+                )
+                await queryRunner.release()
+            }),
+        ))
+
     it("should select by given conditions", () =>
         Promise.all(
             dataSources.map(async (dataSource) => {

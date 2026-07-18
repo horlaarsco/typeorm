@@ -57,6 +57,10 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
 
     protected findOptions: FindManyOptions = {}
     protected selects: string[] = []
+    protected findOptionsSelects: {
+        alias: string
+        column: ColumnMetadata
+    }[] = []
     protected joins: {
         type: "inner" | "left"
         alias: string
@@ -105,6 +109,7 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
         FindOptionsUtils.rejectJoinOption(findOptions)
         FindOptionsUtils.rejectStringArraySelect(findOptions)
         FindOptionsUtils.rejectStringArrayRelations(findOptions)
+        this.findOptionsSelects = []
         this.findOptions = findOptions
         this.applyFindOptions()
         return this
@@ -1917,6 +1922,10 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
         entities: Entity[]
         raw: any[]
     }): number | undefined {
+        if (this.findOptions.select) {
+            return undefined
+        }
+
         const hasLimit =
             this.expressionMap.limit !== undefined &&
             this.expressionMap.limit !== null
@@ -3057,8 +3066,10 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
                 "COUNT(DISTINCT(" +
                 primaryColumns
                     .map(
-                        (c) =>
-                            `${distinctAlias}.${this.escape(c.databaseName)}`,
+                        (column) =>
+                            `${distinctAlias}.${this.escape(
+                                column.databaseName,
+                            )}`,
                     )
                     .join(", ") +
                 "))"
@@ -3072,8 +3083,10 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
                 "COUNT(DISTINCT " +
                 primaryColumns
                     .map(
-                        (c) =>
-                            `${distinctAlias}.${this.escape(c.databaseName)}`,
+                        (column) =>
+                            `${distinctAlias}.${this.escape(
+                                column.databaseName,
+                            )}`,
                     )
                     .join(", ") +
                 ")"
@@ -3088,10 +3101,8 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
 
             const columnsExpression = primaryColumns
                 .map(
-                    (primaryColumn) =>
-                        `${distinctAlias}.${this.escape(
-                            primaryColumn.databaseName,
-                        )}`,
+                    (column) =>
+                        `${distinctAlias}.${this.escape(column.databaseName)}`,
                 )
                 .join(", '|;|', ")
 
@@ -3114,9 +3125,9 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
 
             const columnsExpression = primaryColumns
                 .map(
-                    (primaryColumn) =>
+                    (column) =>
                         `CAST(${distinctAlias}.${this.escape(
-                            primaryColumn.databaseName,
+                            column.databaseName,
                         )} AS STRING)`,
                 )
                 .join(", '|;|', ")
@@ -3133,7 +3144,10 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
         return (
             `COUNT(DISTINCT(` +
             primaryColumns
-                .map((c) => `${distinctAlias}.${this.escape(c.databaseName)}`)
+                .map(
+                    (column) =>
+                        `${distinctAlias}.${this.escape(column.databaseName)}`,
+                )
                 .join(" || '|;|' || ") +
             "))"
         )
@@ -3142,6 +3156,10 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
     protected async executeCountQuery(
         queryRunner: QueryRunner,
     ): Promise<number> {
+        if (this.findOptions.select && this.findOptionsSelects.length > 0) {
+            return this.executeDistinctCountQuery(queryRunner)
+        }
+
         const countSql = this.computeCountExpression()
 
         const results = await this.clone()
@@ -3154,6 +3172,46 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
             .select(countSql, "cnt")
             .setOption("disable-global-order")
             .loadRawResults(queryRunner)
+
+        if (!results?.[0]?.["cnt"]) return 0
+
+        return parseInt(results[0]["cnt"])
+    }
+
+    private async executeDistinctCountQuery(
+        queryRunner: QueryRunner,
+    ): Promise<number> {
+        const distinctQuery = this.clone()
+            .orderBy()
+            .groupBy()
+            .offset(undefined)
+            .limit(undefined)
+            .skip(undefined)
+            .take(undefined)
+            .select([])
+            .distinct(true)
+            .setOption("disable-global-order")
+
+        this.findOptionsSelects.forEach(({ alias, column }, index) => {
+            distinctQuery.addSelect(
+                `${alias}.${column.propertyPath}`,
+                `orm_distinct_${index}`,
+            )
+        })
+
+        const countQuery = this.dataSource
+            .createQueryBuilder(queryRunner)
+            .select("COUNT(1)", "cnt")
+            .from(`(${distinctQuery.getQuery()})`, "orm_distinct_count")
+            .setParameters(distinctQuery.getParameters())
+            .setOption("disable-global-order")
+
+        countQuery.expressionMap.cache = this.expressionMap.cache
+        countQuery.expressionMap.cacheDuration =
+            this.expressionMap.cacheDuration
+        countQuery.expressionMap.cacheId = this.expressionMap.cacheId
+
+        const results = await countQuery.loadRawResults(queryRunner)
 
         if (!results?.[0]?.["cnt"]) return 0
 
@@ -3948,6 +4006,7 @@ export class SelectQueryBuilder<Entity extends ObjectLiteral>
 
             if (column) {
                 this.selects.push(alias + "." + propertyPath)
+                this.findOptionsSelects.push({ alias, column })
                 // this.addSelect(alias + "." + propertyPath);
             } else if (embed) {
                 this.buildSelect(
