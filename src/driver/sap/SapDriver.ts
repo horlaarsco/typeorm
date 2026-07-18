@@ -542,7 +542,7 @@ export class SapDriver implements Driver {
         if (value === null || value === undefined) return value
 
         if (columnMetadata.type === "date") {
-            return DateUtils.mixedDateToDateString(value)
+            return DateUtils.mixedDateToDateString(value, columnMetadata.utc)
         } else if (columnMetadata.type === "time") {
             return DateUtils.mixedDateToTimeString(value)
         } else if (

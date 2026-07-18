@@ -137,6 +137,7 @@ export class User {
 -   `width: number` - column type's display width. Used only for [MySQL integer types](https://dev.mysql.com/doc/refman/5.7/en/integer-types.html). _Deprecated_ in newer MySQL versions, will be removed from TypeORM in an upcoming version.
 -   `onUpdate: string` - `ON UPDATE` trigger. Used only in [MySQL](https://dev.mysql.com/doc/refman/5.7/en/timestamp-initialization.html).
 -   `nullable: boolean` - determines whether the column can become `NULL` or always has to be `NOT NULL`. By default column is `nullable: false`.
+-   `utc: boolean` - For `date` columns, uses UTC date components when persisting JavaScript `Date` values. By default this is `false`.
 -   `update: boolean` - Indicates if column value is updated by "save" operation. If false, you'll be able to write this value only when you first time insert the object.
     Default value is `true`.
 -   `insert: boolean` - Indicates if column value is set the first time you insert the object. Default value is `true`.

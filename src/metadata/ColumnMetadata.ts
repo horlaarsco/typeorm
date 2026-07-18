@@ -93,6 +93,11 @@ export class ColumnMetadata {
     isNullable: boolean = false
 
     /**
+     * Indicates if dates are persisted using UTC components.
+     */
+    utc: boolean = false
+
+    /**
      * Indicates if column is selected by query builder or not.
      */
     isSelect: boolean = true
@@ -384,6 +389,8 @@ export class ColumnMetadata {
             this.isNullable = true
         if (options.args.options.nullable !== undefined)
             this.isNullable = options.args.options.nullable
+        if (options.args.options.utc !== undefined)
+            this.utc = options.args.options.utc
         if (options.args.options.select !== undefined)
             this.isSelect = options.args.options.select
         if (options.args.options.insert !== undefined)

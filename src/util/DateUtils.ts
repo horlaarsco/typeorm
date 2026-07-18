@@ -25,14 +25,24 @@ export class DateUtils {
     /**
      * Converts given value into date string in a "YYYY-MM-DD" format.
      */
-    static mixedDateToDateString(value: string | Date): string {
+    static mixedDateToDateString(
+        value: string | Date,
+        utc: boolean = false,
+    ): string {
         if (value instanceof Date) {
             return (
-                this.formatZerolessValue(value.getFullYear(), 4) +
+                this.formatZerolessValue(
+                    utc ? value.getUTCFullYear() : value.getFullYear(),
+                    4,
+                ) +
                 "-" +
-                this.formatZerolessValue(value.getMonth() + 1) +
+                this.formatZerolessValue(
+                    (utc ? value.getUTCMonth() : value.getMonth()) + 1,
+                ) +
                 "-" +
-                this.formatZerolessValue(value.getDate())
+                this.formatZerolessValue(
+                    utc ? value.getUTCDate() : value.getDate(),
+                )
             )
         }
 
