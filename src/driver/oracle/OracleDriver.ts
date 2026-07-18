@@ -533,6 +533,7 @@ export class OracleDriver implements Driver {
             return () =>
                 `TO_DATE('${DateUtils.mixedDateToDateString(
                     value,
+                    columnMetadata.utc,
                 )}', 'YYYY-MM-DD')`
         } else if (
             columnMetadata.type === Date ||

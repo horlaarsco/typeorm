@@ -38,6 +38,12 @@ export interface ColumnOptions extends ColumnCommonOptions {
     nullable?: boolean
 
     /**
+     * Indicates if dates for a date column are persisted using UTC components.
+     * Default value is "false".
+     */
+    utc?: boolean
+
+    /**
      * Indicates if column value is not updated by "save" operation.
      * It means you'll be able to write this value only when you first time insert the object.
      * Default value is "false".

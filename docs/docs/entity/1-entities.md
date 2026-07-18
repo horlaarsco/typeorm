@@ -433,6 +433,7 @@ List of available options in `ColumnOptions`:
 -   `length: number` - Column type's length. For example if you want to create `varchar(150)` type you specify column type and length options.
 -   `onUpdate: string` - `ON UPDATE` trigger. Used only in [MySQL](https://dev.mysql.com/doc/refman/5.7/en/timestamp-initialization.html).
 -   `nullable: boolean` - Makes column `NULL` or `NOT NULL` in the database. By default column is `nullable: false`.
+-   `utc: boolean` - For `date` columns, uses UTC date components when persisting JavaScript `Date` values. By default this is `false`.
 -   `update: boolean` - Indicates if column value is updated by "save" operation. If false, you'll be able to write this value only when you first time insert the object. Default value is `true`.
 -   `insert: boolean` - Indicates if column value is set the first time you insert the object. Default value is `true`.
 -   `select: boolean` - Defines whether or not to hide this column by default when making queries. When set to `false`, the column data will not show with a standard query. By default column is `select: true`
